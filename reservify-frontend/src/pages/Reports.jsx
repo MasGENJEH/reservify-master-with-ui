@@ -1,29 +1,29 @@
-﻿import React, { useMemo, useState } from 'react';
-import MainLayout from '../layouts/MainLayout';
-import { LoadingRow, Notice } from '../components/Feedback';
-import StatusBadge from '../components/StatusBadge';
-import useResource from '../hooks/useResource';
-import { useSession } from '../context/SessionContext';
-import { dataSource } from '../services/datasource';
-import { saveBlob } from '../services/api';
+﻿import React, { useMemo, useState } from "react";
+import MainLayout from "../layouts/MainLayout";
+import { LoadingRow, Notice } from "../components/Feedback";
+import StatusBadge from "../components/StatusBadge";
+import useResource from "../hooks/useResource";
+import { useSession } from "../context/SessionContext";
+import { dataSource } from "../services/datasource";
+import { saveBlob } from "../services/api";
 import {
   employees as demoEmployees,
   rooms as demoRooms,
   transactions as demoTransactions
-} from '../data/mockData';
-import { formatDateShort, formatTimeRange, toIsoDate } from '../utils/format';
+} from "../data/mockData";
+import { formatDateShort, formatTimeRange, toIsoDate } from "../utils/format";
 
 const RANGES = [
-  { id: 'this-month', label: 'Bulan ini' },
-  { id: 'last-month', label: 'Bulan lalu' },
-  { id: 'last-7', label: '7 hari terakhir' },
-  { id: 'last-30', label: '30 hari terakhir' }
+  { id: "this-month", label: "Bulan ini" },
+  { id: "last-month", label: "Bulan lalu" },
+  { id: "last-7", label: "7 hari terakhir" },
+  { id: "last-30", label: "30 hari terakhir" }
 ];
 
 const TYPES = [
-  { id: 'all', label: 'Ringkasan semua booking' },
-  { id: 'room', label: 'Utilisasi per ruangan' },
-  { id: 'employee', label: 'Booking per pegawai' }
+  { id: "all", label: "Ringkasan semua booking" },
+  { id: "room", label: "Utilisasi per ruangan" },
+  { id: "employee", label: "Booking per pegawai" }
 ];
 
 function rangeFor(id) {
@@ -31,16 +31,16 @@ function rangeFor(id) {
   const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   let start = new Date(end);
 
-  if (id === 'this-month') {
+  if (id === "this-month") {
     start = new Date(now.getFullYear(), now.getMonth(), 1);
     end.setTime(new Date(now.getFullYear(), now.getMonth() + 1, 0).getTime());
   }
-  if (id === 'last-month') {
+  if (id === "last-month") {
     start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     end.setTime(new Date(now.getFullYear(), now.getMonth(), 0).getTime());
   }
-  if (id === 'last-7') start.setDate(start.getDate() - 6);
-  if (id === 'last-30') start.setDate(start.getDate() - 29);
+  if (id === "last-7") start.setDate(start.getDate() - 6);
+  if (id === "last-30") start.setDate(start.getDate() - 29);
 
   return { start: toIsoDate(start), end: toIsoDate(end) };
 }
@@ -48,9 +48,9 @@ function rangeFor(id) {
 function summarize(transactions) {
   return {
     totalBookings: transactions.length,
-    confirmed: transactions.filter((trx) => trx.status === 'confirmed').length,
-    pending: transactions.filter((trx) => trx.status === 'pending').length,
-    cancelled: transactions.filter((trx) => trx.status === 'cancelled').length
+    confirmed: transactions.filter((trx) => trx.status === "confirmed").length,
+    pending: transactions.filter((trx) => trx.status === "pending").length,
+    cancelled: transactions.filter((trx) => trx.status === "cancelled").length
   };
 }
 
@@ -227,7 +227,7 @@ function RecentTable({ rows }) {
                 <td className="font-semibold text-ink">{trx.id}</td>
                 <td>{trx.roomName}</td>
                 <td>
-                  {formatDateShort(trx.startTime)} &bull;{' '}
+                  {formatDateShort(trx.startTime)} &bull;{" "}
                   {formatTimeRange(trx.startTime, trx.endTime)}
                 </td>
                 <td>
@@ -244,33 +244,34 @@ function RecentTable({ rows }) {
 
 export default function Reports() {
   const session = useSession();
-  const [rangeId, setRangeId] = useState('this-month');
-  const [type, setType] = useState('all');
+  const [rangeId, setRangeId] = useState("this-month");
+  const [type, setType] = useState("all");
   const [downloading, setDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState('');
+  const [downloadError, setDownloadError] = useState("");
 
   const range = useMemo(() => rangeFor(rangeId), [rangeId]);
 
+  const [paging, setPaging] = useState({ page: 1, rowsPerPage: 20 });
+
   const { data, loading, error, demo, reload } = useResource(
     async () => {
-      const [transactionsRes, roomsRes, employeesRes] = await Promise.all([
+      const [transactionsRes, roomsRes] = await Promise.all([
         dataSource.transactions({
           startDate: range.start,
           endDate: range.end,
-          page: 1,
-          size: 500
+          page,
+          rowsPerPage
         }),
-        dataSource.rooms(),
-        dataSource.employees()
+        dataSource.rooms({ page, rowsPerPage })
       ]);
       return {
         items: transactionsRes.items,
         rooms: roomsRes.items,
-        employees: employeesRes.items
+        paging: transactionsRes.paging
       };
     },
     { items: demoTransactions, rooms: demoRooms, employees: demoEmployees },
-    [range.start, range.end]
+    [range.start, range.end, page, rowsPerPage]
   );
 
   const items = data?.items ?? [];
@@ -286,16 +287,16 @@ export default function Reports() {
 
   const handleDownload = async () => {
     setDownloading(true);
-    setDownloadError('');
+    setDownloadError("");
     try {
       const blob = await dataSource.downloadReport({
         startDate: range.start,
         endDate: range.end,
         type
       });
-      saveBlob(blob, 'reservify-report-' + type + '-' + range.start + '_' + range.end + '.csv');
+      saveBlob(blob, "reservify-report-" + type + "-" + range.start + "_" + range.end + ".csv");
     } catch (err) {
-      setDownloadError(err.message || 'Gagal mengunduh laporan.');
+      setDownloadError(err.message || "Gagal mengunduh laporan.");
     } finally {
       setDownloading(false);
     }
@@ -304,14 +305,14 @@ export default function Reports() {
   return (
     <MainLayout
       title="Laporan Booking"
-      subtitle={formatDateShort(range.start) + ' - ' + formatDateShort(range.end)}
+      subtitle={formatDateShort(range.start) + " - " + formatDateShort(range.end)}
       session={session}
     >
       {(demo || error) && (
-        <Notice tone={demo ? 'warning' : 'danger'} onRetry={reload}>
+        <Notice tone={demo ? "warning" : "danger"} onRetry={reload}>
           {demo
-            ? 'Pratinjau memakai data demo; unduhan akan dibuat dari data contoh.'
-            : 'Gagal memuat pratinjau: ' + error}
+            ? "Pratinjau memakai data demo; unduhan akan dibuat dari data contoh."
+            : "Gagal memuat pratinjau: " + error}
         </Notice>
       )}
 
@@ -367,7 +368,7 @@ export default function Reports() {
             onClick={handleDownload}
             disabled={downloading}
           >
-            {downloading ? 'Menyiapkan...' : 'Unduh laporan'}
+            {downloading ? "Menyiapkan..." : "Unduh laporan"}
           </button>
 
           {downloadError && <p className="mt-3 text-xs text-danger">{downloadError}</p>}
@@ -383,19 +384,27 @@ export default function Reports() {
 
           <div className="grid grid-cols-2 gap-4 rounded-lg border border-line bg-white p-6 sm:grid-cols-4">
             <div>
-              <p className="text-3xl leading-none font-bold text-ink">{stats.totalBookings}</p>
+              <p className="text-3xl leading-none font-bold text-ink">
+                {stats.totalBookings}
+              </p>
               <p className="mt-1.5 text-xs text-muted">Total booking</p>
             </div>
             <div>
-              <p className="text-3xl leading-none font-bold text-success">{stats.confirmed}</p>
+              <p className="text-3xl leading-none font-bold text-success">
+                {stats.confirmed}
+              </p>
               <p className="mt-1.5 text-xs text-muted">Confirmed</p>
             </div>
             <div>
-              <p className="text-3xl leading-none font-bold text-warning">{stats.pending}</p>
+              <p className="text-3xl leading-none font-bold text-warning">
+                {stats.pending}
+              </p>
               <p className="mt-1.5 text-xs text-muted">Pending</p>
             </div>
             <div>
-              <p className="text-3xl leading-none font-bold text-danger">{stats.cancelled}</p>
+              <p className="text-3xl leading-none font-bold text-danger">
+                {stats.cancelled}
+              </p>
               <p className="mt-1.5 text-xs text-muted">Cancelled</p>
             </div>
           </div>
@@ -403,24 +412,56 @@ export default function Reports() {
           <section className="panel mt-6">
             <div className="border-b border-line px-6 py-4">
               <h4 className="text-sm font-semibold text-ink">
-                {type === 'room'
-                  ? 'Utilisasi per ruangan'
-                  : type === 'employee'
-                    ? 'Booking per pegawai'
-                    : 'Booking terbaru'}
+                {type === "room"
+                  ? "Utilisasi per ruangan"
+                  : type === "employee"
+                    ? "Booking per pegawai"
+                    : "Booking terbaru"}
               </h4>
             </div>
 
             {loading && items.length === 0 ? (
               <LoadingRow label="Menghitung pratinjau..." />
-            ) : type === 'room' ? (
+            ) : type === "room" ? (
               <RoomsTable rows={roomsBreakdown} />
-            ) : type === 'employee' ? (
+            ) : type === "employee" ? (
               <EmployeesTable rows={employeesBreakdown} />
             ) : (
               <RecentTable rows={recent} />
             )}
           </section>
+
+          <div className="mt-6 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted">Halaman </p>
+              <select
+                className="select-field w-auto mr-2"
+                value={paging.page}
+                onChange={(event) => setPaging({ ...paging, page: Number(event.target.value) })}
+              >
+                {[...Array(Math.max(1, Math.ceil(items.length / paging.rowsPerPage))).keys()].map((i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted">dari {Math.max(1, Math.ceil(items.length / paging.rowsPerPage))}</p>
+            </div>
+
+            <div>
+              <p className="text-xs text-muted">Baris per halaman </p>
+              <select
+                className="select-field w-auto"
+                value={paging.rowsPerPage}
+                onChange={(event) => setPaging({ ...paging, rowsPerPage: Number(event.target.value) })}
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </div>
+          </div>
 
           <p className="mt-4 text-xs text-muted">
             Unduhan berisi rincian booking (ID, ruangan, pegawai, tanggal, waktu, status) dalam

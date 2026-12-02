@@ -13,6 +13,8 @@ export default function useResource(loader, fallback, deps = []) {
     error: null,
     demo: false
   });
+  const [page, setPage] = useState(1);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -25,7 +27,7 @@ export default function useResource(loader, fallback, deps = []) {
     setState((prev) => ({ ...prev, loading: true, error: null }));
 
     Promise.resolve()
-      .then(() => loaderRef.current())
+      .then(() => loaderRef.current({ page, rowsPerPage }))
       .then((data) => {
         if (active) setState({ data, loading: false, error: null, demo: false });
       })
@@ -43,7 +45,7 @@ export default function useResource(loader, fallback, deps = []) {
     return () => {
       active = false;
     };
-  }, [depsKey, reloadKey]);
+  }, [depsKey, page, rowsPerPage, reloadKey]);
 
-  return { ...state, reload: () => setReloadKey((key) => key + 1) };
+  return { ...state, page, setPage, rowsPerPage, setRowsPerPage, reload: () => setReloadKey((key) => key + 1) };
 }

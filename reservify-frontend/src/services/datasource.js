@@ -25,9 +25,24 @@ let demoSeq = 100;
 const demoId = (prefix) => prefix + '-' + (demoSeq += 1);
 
 export const dataSource = {
-  async rooms() {
-    if (isDemoMode()) return wait(asPaged(mock.rooms));
-    return api.fetchRooms({ page: 1, size: 100 });
+  async rooms({ page = 1, size = 10 } = {}) {
+    if (isDemoMode()) {
+      const items = mock.rooms;
+      const totalRows = items.length;
+      const totalPages = Math.max(1, Math.ceil(totalRows / size));
+      const start = (page - 1) * size;
+      const pagedItems = items.slice(start, start + size);
+      return wait({
+        items: pagedItems,
+        paging: {
+          page,
+          rowsPerPage: size,
+          totalRows,
+          totalPages
+        }
+      });
+    }
+    return api.fetchRooms({ page, size });
   },
 
   async createRoom(payload) {

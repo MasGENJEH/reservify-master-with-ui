@@ -1,48 +1,56 @@
-import React, { useState } from 'react';
-import MainLayout from '../layouts/MainLayout';
-import Modal from '../components/Modal';
-import { EmptyState, LoadingRow, Notice } from '../components/Feedback';
-import useResource from '../hooks/useResource';
-import { useSession } from '../context/SessionContext';
-import { dataSource } from '../services/datasource';
-import { facilities as demoFacilities } from '../data/mockData';
+import React, { useState } from "react";
+import MainLayout from "../layouts/MainLayout";
+import Modal from "../components/Modal";
+import { EmptyState, LoadingRow, Notice } from "../components/Feedback";
+import useResource from "../hooks/useResource";
+import { useSession } from "../context/SessionContext";
+import { dataSource } from "../services/datasource";
+import { facilities as demoFacilities } from "../data/mockData";
 
-const EMPTY_FORM = { name: '', quantity: 1 };
+const EMPTY_FORM = { name: "", quantity: 1 };
 
 export default function Facilities() {
   const session = useSession();
-  const isAdmin = (session?.role || 'admin') === 'admin';
+  const isAdmin = (session?.role || "admin") === "admin";
+
+  const [paging, setPaging] = useState({ page: 1, rowsPerPage: 10 });
 
   const { data, loading, error, demo, reload } = useResource(
-    () => dataSource.facilities(),
+    () => dataSource.facilities({ page, rowsPerPage }),
     { items: demoFacilities },
-    []
+    [page, rowsPerPage]
   );
 
   const [createdFacilities, setCreatedFacilities] = useState([]);
-  const [search, setSearch] = useState('');
-  const [formOpen, setFormOpen] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
 
   const items = [...createdFacilities, ...(data?.items ?? demoFacilities)];
   const visible = items.filter((item) =>
-    item.name?.toLowerCase().includes(search.trim().toLowerCase())
+    item.name?.toLowerCase().includes(search?.trim()?.toLowerCase())
   );
-  const totalUnits = items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
+  const totalItems = items.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / paging.rowsPerPage));
+
+  const visibleItems = totalItems === 0
+    ? []
+    : items.slice((paging.page - 1) * paging.rowsPerPage, paging.page * paging.rowsPerPage);
+
+  const [search, setSearch] = useState("");
+
+  const handleSearch = (event) => {
+    setSearch(event.target.value);
+  };
 
   const handleSave = async (event) => {
     event.preventDefault();
     setSaving(true);
-    setFormError('');
+    setFormError("");
     try {
       const created = await dataSource.createFacility(form);
       setCreatedFacilities((prev) => [created, ...prev]);
       setFormOpen(false);
       setForm(EMPTY_FORM);
     } catch (err) {
-      setFormError(err.message || 'Gagal menambah fasilitas.');
+      setFormError(err.message || "Gagal menambah fasilitas.");
     } finally {
       setSaving(false);
     }
@@ -51,7 +59,7 @@ export default function Facilities() {
   return (
     <MainLayout
       title="Fasilitas"
-      subtitle={items.length + ' jenis fasilitas, ' + totalUnits + ' unit tersedia'}
+      subtitle={totalItems + " jenis fasilitas"}
       session={session}
       actions={
         isAdmin ? (
@@ -60,7 +68,7 @@ export default function Facilities() {
             className="btn btn-primary"
             onClick={() => {
               setForm(EMPTY_FORM);
-              setFormError('');
+              setFormError("");
               setFormOpen(true);
             }}
           >
@@ -70,10 +78,10 @@ export default function Facilities() {
       }
     >
       {(demo || error) && (
-        <Notice tone={demo ? 'warning' : 'danger'} onRetry={reload}>
+        <Notice tone={demo ? "warning" : "danger"} onRetry={reload}>
           {demo
-            ? 'Data demo ditampilkan karena backend tidak terjangkau.'
-            : 'Gagal memuat fasilitas: ' + error}
+            ? "Data demo ditampilkan karena backend tidak terjangkau."
+            : "Gagal memuat fasilitas: " + error}
         </Notice>
       )}
 
@@ -88,11 +96,11 @@ export default function Facilities() {
             className="field field-muted max-w-sm"
             placeholder="Cari fasilitas..."
             value={search}
-            onChange={(event) => setSearch(event.target.value)}
+            onChange={handleSearch}
           />
         </div>
 
-        {loading && items.length === 0 ? (
+        {loading && totalItems === 0 ? (
           <LoadingRow label="Memuat fasilitas..." />
         ) : visible.length === 0 ? (
           <EmptyState
@@ -100,89 +108,97 @@ export default function Facilities() {
             description="Tambahkan fasilitas yang bisa dipinjam bersama ruangan."
           />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Nama fasilitas</th>
-                  <th>Jumlah</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((item) => (
-                  <tr key={item.id}>
-                    <td className="font-semibold text-ink">{item.name}</td>
-                    <td>{item.quantity} unit</td>
-                    <td>
-                      <span className={'badge ' + (item.quantity > 0 ? 'badge-success' : 'badge-danger')}>
-                        {item.quantity > 0 ? 'Tersedia' : 'Habis'}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
-      <Modal
-        open={formOpen}
-        title="Tambah fasilitas"
-        subtitle="Fasilitas bisa dipilih saat membuat booking"
-        onClose={() => setFormOpen(false)}
-        footer={
           <>
-            <button type="button" className="btn btn-ghost" onClick={() => setFormOpen(false)}>
-              Batal
-            </button>
-            <button
-              type="submit"
-              form="facility-form"
-              className="btn btn-primary"
-              disabled={saving}
-            >
-              {saving ? 'Menyimpan...' : 'Simpan fasilitas'}
-            </button>
+            <div className="divide-y divide-line md:hidden">
+              {visible.map((item) => (
+                <div key={item.id} className="p-4">
+                  <div className="flex items-start gap-3">
+                    <span
+                      className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-brand/10 text-xs font-bold text-brand"
+                    >
+                      📦
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-semibold text-ink">{item.name}</p>
+                      <p className="text-xs text-muted">{item.quantity} unit</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto md:block">
+              <table className="data-table">
+                <thead>
+                  <tr>
+                    <th>Nama fasilitas</th>
+                    <th>Jumlah</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {visibleItems.map((item) => (
+                    <tr key={item.id}>
+                      <td className="font-semibold text-ink">{item.name}</td>
+                      <td>{item.quantity} unit</td>
+                      <td>
+                        <span
+                          className={
+                            "badge " + (item.quantity > 0 ? "badge-success" : "badge-danger")
+                          }
+                        >
+                          {item.quantity > 0 ? "Tersedia" : "Habis"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="mt-6 flex items-center justify-between">
+              <div>
+                <p className="text-xs text-muted">Halaman </p>
+                <select
+                  className="select-field w-auto mr-2"
+                  value={paging.page}
+                  onChange={(event) => setPaging({ ...paging, page: Number(event.target.value) })}
+                >
+                  {[...Array(totalPages).keys()].map((i) => (
+                    <option key={i + 1} value={i + 1}>
+                      {i + 1}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-muted">dari {totalPages}</p>
+              </div>
+              <div>
+                <p className="text-xs text-muted">Baris per halaman </p>
+                <select
+                  className="select-field w-auto"
+                  value={paging.rowsPerPage}
+                  onChange={(event) => {
+                    const newRows = Number(event.target.value);
+                    setPaging({ page: 1, rowsPerPage: newRows });
+                  }}
+                >
+                  <option value={5}>5</option>
+                  <option value={10}>10</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
+                </select>
+              </div>
+            </div>
           </>
-        }
-      >
-        <form id="facility-form" onSubmit={handleSave} className="space-y-4">
-          <div>
-            <label className="label-xs mb-1.5" htmlFor="facility-name">
-              Nama fasilitas
-            </label>
-            <input
-              id="facility-name"
-              className="field"
-              value={form.name}
-              onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
-              required
-              minLength={3}
-            />
-          </div>
+        )}
 
-          <div>
-            <label className="label-xs mb-1.5" htmlFor="facility-quantity">
-              Jumlah
-            </label>
-            <input
-              id="facility-quantity"
-              type="number"
-              min={1}
-              className="field"
-              value={form.quantity}
-              onChange={(event) =>
-                setForm((prev) => ({ ...prev, quantity: Number(event.target.value) }))
-              }
-              required
-            />
-          </div>
-
-          {formError && <p className="text-xs text-danger">{formError}</p>}
-        </form>
-      </Modal>
+        {totalItems === 0 ? (
+          <EmptyState
+            title="Belum ada fasilitas"
+            description="Tambahkan fasilitas yang bisa dipinjam bersama ruangan."
+          />
+        ) : null}
+      </section>
     </MainLayout>
   );
 }

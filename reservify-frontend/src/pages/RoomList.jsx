@@ -1,47 +1,38 @@
-﻿import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import MainLayout from '../layouts/MainLayout';
-import RoomCard from '../components/RoomCard';
-import StatusBadge from '../components/StatusBadge';
-import Modal from '../components/Modal';
-import { EmptyState, LoadingRow, Notice } from '../components/Feedback';
-import useResource from '../hooks/useResource';
-import { useSession } from '../context/SessionContext';
-import { dataSource } from '../services/datasource';
-import { rooms as demoRooms } from '../data/mockData';
-import { statusLabel } from '../utils/format';
+﻿import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import MainLayout from "../layouts/MainLayout";
+import RoomCard from "../components/RoomCard";
+import StatusBadge from "../components/StatusBadge";
+import Modal from "../components/Modal";
+import { EmptyState, LoadingRow, Notice } from "../components/Feedback";
+import useResource from "../hooks/useResource";
+import { useSession } from "../context/SessionContext";
+import { dataSource } from "../services/datasource";
+import { rooms as demoRooms } from "../data/mockData";
+import { statusLabel } from "../utils/format";
 
-const STATUS_FILTERS = ['available', 'booked', 'maintenance'];
-const EMPTY_FORM = { name: '', room_type: 'Conference', capacity: 10, status: 'available' };
+const STATUS_FILTERS = ["available", "booked", "maintenance"];
+const EMPTY_FORM = { name: "", room_type: "Conference", capacity: 10, status: "available" };
 
 export default function RoomList() {
   const session = useSession();
   const navigate = useNavigate();
-  const isAdmin = (session?.role || 'admin') === 'admin';
+  const isAdmin = (session?.role || "admin") === "admin";
 
   const { data, loading, error, demo, reload } = useResource(
-    () => dataSource.rooms(),
+    () => dataSource.rooms({ page, rowsPerPage }),
     { items: demoRooms },
-    []
+    [page, rowsPerPage]
   );
 
-  const [createdRooms, setCreatedRooms] = useState([]);
-  const [search, setSearch] = useState('');
-  const [statusFilters, setStatusFilters] = useState([]);
-  const [typeFilters, setTypeFilters] = useState([]);
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [detail, setDetail] = useState(null);
-  const [formOpen, setFormOpen] = useState(false);
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [saving, setSaving] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [paging, setPaging] = useState({ page: 1, rowsPerPage: 10 });
 
   const rooms = [...createdRooms, ...(data?.items ?? demoRooms)];
 
   const roomTypes = Array.from(new Set(rooms.map((room) => room.room_type).filter(Boolean)));
 
   const visibleRooms = rooms.filter((room) => {
-    if (statusFilters.length && !statusFilters.includes((room.status || '').toLowerCase())) {
+    if (statusFilters.length && !statusFilters.includes((room.status || "").toLowerCase())) {
       return false;
     }
     if (typeFilters.length && !typeFilters.includes(room.room_type)) {
@@ -71,39 +62,59 @@ export default function RoomList() {
   const resetFilters = () => {
     setStatusFilters([]);
     setTypeFilters([]);
-    setSearch('');
+    setSearch("");
   };
 
   const openForm = () => {
     setForm(EMPTY_FORM);
-    setFormError('');
+    setFormError("");
     setFormOpen(true);
   };
 
   const handleChange = (event) => {
     const { name, value } = event.target;
-    setForm((prev) => ({ ...prev, [name]: name === 'capacity' ? Number(value) : value }));
+    setForm((prev) => ({ ...prev, [name]: name === "capacity" ? Number(value) : value }));
   };
 
   const handleSave = async (event) => {
     event.preventDefault();
     setSaving(true);
-    setFormError('');
+    setFormError("");
     try {
       const created = await dataSource.createRoom(form);
       setCreatedRooms((prev) => [created, ...prev]);
       setFormOpen(false);
     } catch (err) {
-      setFormError(err.message || 'Gagal menambah ruangan.');
+      setFormError(err.message || "Gagal menambah ruangan.");
     } finally {
       setSaving(false);
     }
   };
 
+  const totalPages = Math.max(1, Math.ceil(visibleRooms.length / paging.rowsPerPage));
+  const totalItems = visibleRooms.length;
+
+  const visibleItems = visibleRooms.slice(
+    (paging.page - 1) * paging.rowsPerPage,
+    paging.page * paging.rowsPerPage
+  );
+
+  const handlePageChange = (page) => {
+    setPaging((prev) => ({ ...prev, page }));
+  };
+
+  const handleRowsPerPageChange = (event) => {
+    const newRows = Number(event.target.value);
+    setPaging({
+      page: 1,
+      rowsPerPage: newRows,
+    });
+  };
+
   return (
     <MainLayout
       title="Ruangan"
-      subtitle={rooms.length + ' ruangan terdaftar'}
+      subtitle={rooms.length + " ruangan terdaftar"}
       session={session}
       actions={
         isAdmin ? (
@@ -114,10 +125,10 @@ export default function RoomList() {
       }
     >
       {(demo || error) && (
-        <Notice tone={demo ? 'warning' : 'danger'} onRetry={reload}>
+        <Notice tone={demo ? "warning" : "danger"} onRetry={reload}>
           {demo
-            ? 'Data demo ditampilkan. Perubahan hanya tersimpan selama halaman terbuka.'
-            : 'Gagal memuat ruangan: ' + error}
+            ? "Data demo ditampilkan. Perubahan hanya tersimpan selama halaman terbuka."
+            : "Gagal memuat ruangan: " + error}
         </Notice>
       )}
 
@@ -137,8 +148,8 @@ export default function RoomList() {
           <aside
             id="room-filters"
             className={
-              (filtersOpen ? 'mt-4 block ' : 'hidden ') +
-              'panel p-5 lg:sticky lg:top-24 lg:mt-0 lg:block'
+              (filtersOpen ? "mt-4 block " : "hidden ") +
+              "panel p-5 lg:sticky lg:top-24 lg:mt-0 lg:block"
             }
           >
             <div className="mb-5 flex items-center justify-between">
@@ -207,7 +218,7 @@ export default function RoomList() {
           />
 
           <p className="my-3 text-xs text-muted">
-            Menampilkan {visibleRooms.length} dari {rooms.length} ruangan
+            Menampilkan {visibleItems.length} dari {totalItems} ruangan
           </p>
 
           {loading && rooms.length === 0 ? (
@@ -230,18 +241,50 @@ export default function RoomList() {
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-5 md:grid-cols-2 2xl:grid-cols-3">
-              {visibleRooms.map((room) => (
+              {visibleItems.map((room) => (
                 <RoomCard key={room.id} room={room} onView={setDetail} />
               ))}
             </div>
           )}
+
+          <div className="mt-6 flex items-center justify-between">
+            <div>
+              <p className="text-xs text-muted">Halaman </p>
+              <select
+                className="select-field w-auto mr-2"
+                value={paging.page}
+                onChange={(event) => handlePageChange(Number(event.target.value))}
+              >
+                {[...Array(totalPages).keys()].map((i) => (
+                  <option key={i + 1} value={i + 1}>
+                    {i + 1}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted">dari {totalPages}</p>
+            </div>
+
+            <div>
+              <p className="text-xs text-muted">Baris per halaman </p>
+              <select
+                className="select-field w-auto"
+                value={paging.rowsPerPage}
+                onChange={handleRowsPerPageChange}
+              >
+                <option value={5}>5</option>
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+              </select>
+            </div>
+          </div>
         </div>
       </div>
 
       <Modal
         open={Boolean(detail)}
-        title={detail?.name || 'Detail ruangan'}
-        subtitle={detail ? statusLabel(detail.status) : ''}
+        title={detail?.name || "Detail ruangan"}
+        subtitle={detail ? statusLabel(detail.status) : ""}
         onClose={() => setDetail(null)}
         footer={
           <>
@@ -251,8 +294,8 @@ export default function RoomList() {
             <button
               type="button"
               className="btn btn-primary"
-              disabled={detail?.status !== 'available'}
-              onClick={() => navigate('/booking', { state: { roomId: detail.id } })}
+              disabled={detail?.status !== "available"}
+              onClick={() => navigate("/booking", { state: { roomId: detail.id } })}
             >
               Booking ruangan ini
             </button>
@@ -263,7 +306,7 @@ export default function RoomList() {
           <div className="space-y-3">
             <div className="detail-row">
               <span className="detail-label">Tipe</span>
-              <span>{detail.room_type || '-'}</span>
+              <span>{detail.room_type || "-"}</span>
             </div>
             <div className="detail-row">
               <span className="detail-label">Kapasitas</span>
@@ -288,7 +331,7 @@ export default function RoomList() {
               Batal
             </button>
             <button type="submit" form="room-form" className="btn btn-primary" disabled={saving}>
-              {saving ? 'Menyimpan...' : 'Simpan ruangan'}
+              {saving ? "Menyimpan..." : "Simpan ruangan"}
             </button>
           </>
         }
