@@ -1,0 +1,173 @@
+@import "tailwindcss";
+
+/* Design tokens — diturunkan dari DESIGN-HANDOFF.md.
+   Beberapa shade digelapkan satu tingkat agar teks kecil memenuhi kontras AA:
+   accent #0F766E (dari #0D9488), success #047857, warning #B45309. */
+@theme {
+  --color-brand: #1e40af;
+  --color-brand-dark: #1e3a8a;
+  --color-brand-soft: #eff6ff;
+
+  --color-accent: #0f766e;
+  --color-accent-dark: #115e59;
+
+  --color-success: #047857;
+  --color-warning: #b45309;
+  --color-danger: #dc2626;
+
+  --color-ink: #111827;
+  --color-muted: #6b7280;
+  --color-line: #e5e7eb;
+  --color-canvas: #f9fafb;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-sm text-ink;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-transparent px-6 py-3 text-sm font-semibold whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-45;
+  }
+
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-dark;
+  }
+
+  .btn-accent {
+    @apply bg-accent text-white hover:bg-accent-dark;
+  }
+
+  .btn-outline {
+    @apply border-brand bg-transparent text-brand hover:bg-brand/5;
+  }
+
+  .btn-ghost {
+    @apply border-line bg-transparent text-muted hover:bg-canvas hover:text-ink;
+  }
+
+  .btn-sm {
+    @apply rounded-md px-3 py-2 text-xs;
+  }
+
+  .badge {
+    @apply inline-flex items-center rounded px-3 py-1 text-[11px] font-semibold whitespace-nowrap text-white;
+  }
+
+  .badge-primary {
+    @apply bg-brand;
+  }
+
+  .badge-success {
+    @apply bg-success;
+  }
+
+  .badge-warning {
+    @apply bg-warning;
+  }
+
+  .badge-danger {
+    @apply bg-danger;
+  }
+
+  .badge-neutral {
+    @apply bg-muted;
+  }
+
+  .field {
+    @apply w-full rounded border border-line bg-white px-4 py-3 text-sm text-ink transition-colors placeholder:text-muted focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none;
+  }
+
+  .field-muted {
+    @apply bg-canvas;
+  }
+
+  .select-field {
+    @apply w-full cursor-pointer appearance-none rounded border border-line bg-white bg-[right_1rem_center] bg-no-repeat px-4 py-3 pr-10 text-sm text-ink transition-colors focus:border-brand focus:ring-1 focus:ring-brand focus:outline-none;
+    background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%236B7280' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+
+  .card {
+    @apply rounded-lg border border-line bg-white p-6;
+  }
+
+  .panel {
+    @apply overflow-hidden rounded-lg border border-line bg-white;
+  }
+
+  .data-table {
+    @apply w-full border-collapse bg-white;
+  }
+
+  .data-table thead {
+    @apply bg-canvas;
+  }
+
+  .data-table th {
+    @apply border-b border-line px-6 py-4 text-left text-xs font-semibold tracking-wide text-muted uppercase whitespace-nowrap;
+  }
+
+  .data-table td {
+    @apply border-b border-line px-6 py-5 text-sm text-muted;
+  }
+
+  .data-table tbody tr:last-child td {
+    @apply border-b-0;
+  }
+
+  .data-table tbody tr:hover {
+    @apply bg-canvas;
+  }
+
+  .nav-item {
+    @apply block border-l-[3px] border-transparent px-6 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-brand/5 hover:text-brand;
+  }
+
+  .nav-item-active {
+    @apply border-brand bg-brand/10 font-semibold text-brand;
+  }
+
+  .tab {
+    @apply relative cursor-pointer border-0 bg-transparent px-0 py-3 text-sm font-semibold text-muted transition-colors hover:text-brand;
+  }
+
+  .tab-active {
+    @apply text-brand after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:rounded-t-sm after:bg-brand;
+  }
+
+  .checkbox {
+    @apply size-4 shrink-0 cursor-pointer appearance-none rounded-sm border-2 border-line bg-white checked:border-brand checked:bg-brand;
+    background-image: none;
+  }
+
+  .checkbox:checked {
+    background-image: url("data:image/svg+xml,%3Csvg width='10' height='10' viewBox='0 0 10 10' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 5L3.5 7.5L9 2' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-position: center;
+    background-repeat: no-repeat;
+  }
+
+  .label-xs {
+    @apply block text-xs font-semibold tracking-wide text-muted uppercase;
+  }
+
+  .detail-row {
+    @apply flex items-center justify-between gap-4 border-b border-line pb-3 text-sm last:border-0 last:pb-0;
+  }
+
+  .detail-label {
+    @apply text-xs font-semibold tracking-wide text-muted uppercase;
+  }
+}

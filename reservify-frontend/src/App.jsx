@@ -1,6 +1,8 @@
-﻿import React from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import './styles/global.css';
+﻿import React, { useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+
+import { SessionProvider } from './context/SessionContext';
+import { getSession, isAuthenticated } from './services/auth';
 
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
@@ -8,55 +10,87 @@ import RoomList from './pages/RoomList';
 import BookingFlow from './pages/BookingFlow';
 import Transactions from './pages/Transactions';
 import Employees from './pages/Employees';
+import Facilities from './pages/Facilities';
 import Reports from './pages/Reports';
 
-const AUTH_KEY = 'reservify_auth';
-
-function App() {
-  const [isAuthenticated, setIsAuthenticated] = React.useState(
-    () => sessionStorage.getItem(AUTH_KEY) === 'true'
-  );
-
-  const handleLogin = () => {
-    sessionStorage.setItem(AUTH_KEY, 'true');
-    setIsAuthenticated(true);
-  };
-
-  return (
-    <Router>
-      <Routes>
-        <Route path="/login" element={<Login onLogin={handleLogin} />} />
-        <Route
-          path="/dashboard"
-          element={isAuthenticated ? <Dashboard /> : <Navigate to="/login" replace />}
-        />
-        <Route
-          path="/rooms"
-          element={isAuthenticated ? <RoomList /> : <Navigate to="/login" replace />}
-        />
-        <Route
-          path="/booking"
-          element={isAuthenticated ? <BookingFlow /> : <Navigate to="/login" replace />}
-        />
-        <Route
-          path="/transactions"
-          element={isAuthenticated ? <Transactions /> : <Navigate to="/login" replace />}
-        />
-        <Route
-          path="/employees"
-          element={isAuthenticated ? <Employees /> : <Navigate to="/login" replace />}
-        />
-        <Route
-          path="/reports"
-          element={isAuthenticated ? <Reports /> : <Navigate to="/login" replace />}
-        />
-        <Route
-          path="*"
-          element={<Navigate to={isAuthenticated ? '/dashboard' : '/login'} replace />}
-        />
-      </Routes>
-    </Router>
-  );
+function RequireAuth({ children }) {
+  if (!isAuthenticated()) return <Navigate to="/login" replace />;
+  return children;
 }
 
-export default App;
+export default function App() {
+  const [session, setSession] = useState(() => getSession());
+
+  const handleLogin = (nextSession) => setSession(nextSession);
+
+  return (
+    <SessionProvider session={session}>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<Login onLogin={handleLogin} />} />
+
+          <Route
+            path="/dashboard"
+            element={
+              <RequireAuth>
+                <Dashboard />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/rooms"
+            element={
+              <RequireAuth>
+                <RoomList />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/booking"
+            element={
+              <RequireAuth>
+                <BookingFlow />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/transactions"
+            element={
+              <RequireAuth>
+                <Transactions />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/employees"
+            element={
+              <RequireAuth>
+                <Employees />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/facilities"
+            element={
+              <RequireAuth>
+                <Facilities />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/reports"
+            element={
+              <RequireAuth>
+                <Reports />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="*"
+            element={<Navigate to={isAuthenticated() ? '/dashboard' : '/login'} replace />}
+          />
+        </Routes>
+      </BrowserRouter>
+    </SessionProvider>
+  );
+}

@@ -1,29 +1,13 @@
 ﻿import React from 'react';
+import { statusLabel, statusTone } from '../utils/format';
+
+const TONE_CLASS = {
+  success: 'badge badge-success',
+  warning: 'badge badge-warning',
+  danger: 'badge badge-danger',
+  neutral: 'badge badge-neutral'
+};
 
 export default function StatusBadge({ status }) {
-  const getStatusClass = () => {
-    switch (status.toLowerCase()) {
-      case 'available':
-      case 'confirmed':
-        return 'badge badge-success';
-      case 'pending':
-      case 'maintenance':
-        return 'badge badge-warning';
-      case 'booked':
-      case 'cancelled':
-        return 'badge badge-danger';
-      default:
-        return 'badge';
-    }
-  };
-  
-  const getStatusText = () => {
-    return status.charAt(0).toUpperCase() + status.slice(1);
-  };
-  
-  return (
-    <span className={getStatusClass()}>
-      {getStatusText()}
-    </span>
-  );
+  return <span className={TONE_CLASS[statusTone(status)]}>{statusLabel(status)}</span>;
 }
