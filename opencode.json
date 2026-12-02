@@ -1,0 +1,15 @@
+{
+  "mcp": {
+    "servers": {
+      "figcraft-app": {
+        "type": "local",
+        "command": [
+          "C:\\Users\\FACHRI\\AppData\\Local\\FigCraft\\figcraft-0.19.0-windows-x64-portable\\figcraft-cli.exe",
+          "mcp",
+          "--attach",
+          "7979"
+        ]
+      }
+    }
+  }
+}
