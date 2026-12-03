@@ -7,6 +7,7 @@ import { useSession } from "../context/SessionContext";
 import { dataSource } from "../services/datasource";
 import { employees as demoEmployees, facilities as demoFacilities } from "../data/mockData";
 import { initials, roleLabel } from "../utils/format";
+import Pagination from "../components/Pagination";
 
 const EMPTY_FORM = {
   name: "",
@@ -17,6 +18,8 @@ const EMPTY_FORM = {
   position: "",
   contact: ""
 };
+
+const PAGE_SIZE = 10;
 
 function RoleBadge({ role }) {
   const value = (role || "").toLowerCase();
@@ -40,12 +43,12 @@ export default function Employees() {
   const [formError, setFormError] = useState("");
   const [search, setSearch] = useState("");
 
-  const [paging, setPaging] = useState({ page: 1, rowsPerPage: 10 });
+  const [page, setPage] = useState(1);
 
   const employeesResource = useResource(
-    () => dataSource.employees({ page, rowsPerPage }),
+    () => dataSource.employees({ page, size: PAGE_SIZE }),
     { items: demoEmployees },
-    [page, rowsPerPage]
+    [page]
   );
   const facilitiesResource = useResource(
     () => dataSource.facilities(),
@@ -77,12 +80,11 @@ export default function Employees() {
     );
   });
 
-  const totalEmployees = employees.length;
-  const totalPages = Math.max(1, Math.ceil(totalEmployees / paging.rowsPerPage));
-
-  const visibleItems = totalEmployees === 0
-    ? []
-    : employees.slice((paging.page - 1) * paging.rowsPerPage, paging.page * paging.rowsPerPage);
+  const totalEmployees =
+    (employeesResource.data?.paging?.totalRows ?? employees.length) + createdEmployees.length;
+  const totalPages =
+    employeesResource.data?.paging?.totalPages ??
+    Math.max(1, Math.ceil(totalEmployees / PAGE_SIZE));
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -164,7 +166,10 @@ export default function Employees() {
               className="field field-muted max-w-sm"
               placeholder="Cari nama, username, atau divisi..."
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
             />
           </div>
 
@@ -233,39 +238,15 @@ export default function Employees() {
                 </table>
               </div>
 
-              <div className="mt-6 flex items-center justify-between">
-                <div>
-                  <p className="text-xs text-muted">Halaman </p>
-                  <select
-                    className="select-field w-auto mr-2"
-                    value={paging.page}
-                    onChange={(event) => setPaging({ ...paging, page: Number(event.target.value) })}
-                  >
-                    {[...Array(totalPages).keys()].map((i) => (
-                      <option key={i + 1} value={i + 1}>
-                        {i + 1}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-muted">dari {totalPages}</p>
-                </div>
-                <div>
-                  <p className="text-xs text-muted">Baris per halaman </p>
-                  <select
-                    className="select-field w-auto"
-                    value={paging.rowsPerPage}
-                    onChange={(event) => {
-                      const newRows = Number(event.target.value);
-                      setPaging({ page: 1, rowsPerPage: newRows });
-                    }}
-                  >
-                    <option value={5}>5</option>
-                    <option value={10}>10</option>
-                    <option value={25}>25</option>
-                    <option value={50}>50</option>
-                  </select>
-                </div>
-              </div>
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                totalRows={totalEmployees}
+                rowCount={visibleEmployees.length}
+                rowsPerPage={PAGE_SIZE}
+                onPageChange={setPage}
+                noun="pegawai"
+              />
             </>
           )}
 

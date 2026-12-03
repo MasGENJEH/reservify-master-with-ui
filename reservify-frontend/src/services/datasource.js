@@ -9,18 +9,6 @@ export function isDemoMode() {
 const wait = (value, delay = 250) =>
   new Promise((resolve) => setTimeout(() => resolve(value), delay));
 
-function asPaged(items) {
-  return {
-    items,
-    paging: {
-      page: 1,
-      rowsPerPage: items.length || 1,
-      totalRows: items.length,
-      totalPages: 1
-    }
-  };
-}
-
 let demoSeq = 100;
 const demoId = (prefix) => prefix + '-' + (demoSeq += 1);
 
@@ -52,9 +40,18 @@ export const dataSource = {
     return api.createRoom(payload);
   },
 
-  async employees() {
-    if (isDemoMode()) return wait(asPaged(mock.employees));
-    return api.fetchEmployees({ page: 1, size: 100 });
+  async employees({ page = 1, size = 10 } = {}) {
+    if (isDemoMode()) {
+      const items = mock.employees;
+      const totalRows = items.length;
+      const totalPages = Math.max(1, Math.ceil(totalRows / size));
+      const start = (page - 1) * size;
+      return wait({
+        items: items.slice(start, start + size),
+        paging: { page, rowsPerPage: size, totalRows, totalPages }
+      });
+    }
+    return api.fetchEmployees({ page, size });
   },
 
   async createEmployee(payload) {
@@ -64,9 +61,18 @@ export const dataSource = {
     return api.createEmployee(payload);
   },
 
-  async facilities() {
-    if (isDemoMode()) return wait(asPaged(mock.facilities));
-    return api.fetchFacilities({ page: 1, size: 100 });
+  async facilities({ page = 1, size = 10 } = {}) {
+    if (isDemoMode()) {
+      const items = mock.facilities;
+      const totalRows = items.length;
+      const totalPages = Math.max(1, Math.ceil(totalRows / size));
+      const start = (page - 1) * size;
+      return wait({
+        items: items.slice(start, start + size),
+        paging: { page, rowsPerPage: size, totalRows, totalPages }
+      });
+    }
+    return api.fetchFacilities({ page, size });
   },
 
   async createFacility(payload) {

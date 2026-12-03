@@ -252,6 +252,7 @@ export default function Reports() {
   const range = useMemo(() => rangeFor(rangeId), [rangeId]);
 
   const [paging, setPaging] = useState({ page: 1, rowsPerPage: 20 });
+  const { page, rowsPerPage } = paging;
 
   const { data, loading, error, demo, reload } = useResource(
     async () => {
