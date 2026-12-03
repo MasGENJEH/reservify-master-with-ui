@@ -3,6 +3,7 @@ import MainLayout from "../layouts/MainLayout";
 import { LoadingRow, Notice } from "../components/Feedback";
 import StatusBadge from "../components/StatusBadge";
 import useResource from "../hooks/useResource";
+import Pagination from "../components/Pagination";
 import { useSession } from "../context/SessionContext";
 import { dataSource } from "../services/datasource";
 import { saveBlob } from "../services/api";
@@ -12,6 +13,8 @@ import {
   transactions as demoTransactions
 } from "../data/mockData";
 import { formatDateShort, formatTimeRange, toIsoDate } from "../utils/format";
+
+const PAGE_SIZE = 20;
 
 const RANGES = [
   { id: "this-month", label: "Bulan ini" },
@@ -251,8 +254,7 @@ export default function Reports() {
 
   const range = useMemo(() => rangeFor(rangeId), [rangeId]);
 
-  const [paging, setPaging] = useState({ page: 1, rowsPerPage: 20 });
-  const { page, rowsPerPage } = paging;
+  const [page, setPage] = useState(1);
 
   const { data, loading, error, demo, reload } = useResource(
     async () => {
@@ -261,9 +263,9 @@ export default function Reports() {
           startDate: range.start,
           endDate: range.end,
           page,
-          rowsPerPage
+          size: PAGE_SIZE
         }),
-        dataSource.rooms({ page, rowsPerPage })
+        dataSource.rooms({ page, size: PAGE_SIZE })
       ]);
       return {
         items: transactionsRes.items,
@@ -271,8 +273,8 @@ export default function Reports() {
         paging: transactionsRes.paging
       };
     },
-    { items: demoTransactions, rooms: demoRooms, employees: demoEmployees },
-    [range.start, range.end, page, rowsPerPage]
+    { items: demoTransactions, rooms: demoRooms, employees: demoEmployees, paging: null },
+    [range.start, range.end, page]
   );
 
   const items = data?.items ?? [];
@@ -432,37 +434,15 @@ export default function Reports() {
             )}
           </section>
 
-          <div className="mt-6 flex items-center justify-between">
-            <div>
-              <p className="text-xs text-muted">Halaman </p>
-              <select
-                className="select-field w-auto mr-2"
-                value={paging.page}
-                onChange={(event) => setPaging({ ...paging, page: Number(event.target.value) })}
-              >
-                {[...Array(Math.max(1, Math.ceil(items.length / paging.rowsPerPage))).keys()].map((i) => (
-                  <option key={i + 1} value={i + 1}>
-                    {i + 1}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-muted">dari {Math.max(1, Math.ceil(items.length / paging.rowsPerPage))}</p>
-            </div>
-
-            <div>
-              <p className="text-xs text-muted">Baris per halaman </p>
-              <select
-                className="select-field w-auto"
-                value={paging.rowsPerPage}
-                onChange={(event) => setPaging({ ...paging, rowsPerPage: Number(event.target.value) })}
-              >
-                <option value={10}>10</option>
-                <option value={25}>25</option>
-                <option value={50}>50</option>
-                <option value={100}>100</option>
-              </select>
-            </div>
-          </div>
+          <Pagination
+            page={page}
+            totalPages={data?.paging?.totalPages ?? 1}
+            totalRows={data?.paging?.totalRows ?? items.length}
+            rowCount={items.length}
+            rowsPerPage={PAGE_SIZE}
+            onPageChange={setPage}
+            noun="booking"
+          />
 
           <p className="mt-4 text-xs text-muted">
             Unduhan berisi rincian booking (ID, ruangan, pegawai, tanggal, waktu, status) dalam

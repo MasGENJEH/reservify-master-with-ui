@@ -14,7 +14,7 @@ import Pagination from '../components/Pagination';
 
 const STATUS_FILTERS = ['available', 'booked', 'maintenance'];
 const EMPTY_FORM = { name: '', room_type: 'Conference', capacity: 10, status: 'available' };
-const PAGE_SIZE = 10;
+const PAGE_SIZE = 12;
 
 export default function RoomList() {
   const session = useSession();
